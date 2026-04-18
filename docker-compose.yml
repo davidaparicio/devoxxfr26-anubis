@@ -4,14 +4,16 @@ services:
     environment:
       BIND: ":8080"
       USE_REMOTE_ADDRESS: "true"
-      DIFFICULTY: "4"
       METRICS_BIND: ":9090"
       SERVE_ROBOTS_TXT: "true"
       TARGET: "http://nginx"
       OG_PASSTHROUGH: "true"
+      POLICY_FNAME: "/data/cfg/botPolicy.yaml"
     ports:
       - "8080:8080"
       - "9090:9090"
+    volumes:
+      - "./botPolicy.yaml:/data/cfg/botPolicy.yaml:ro"
     healthcheck:
       test: ["CMD", "anubis", "--healthcheck"]
       interval: 5s

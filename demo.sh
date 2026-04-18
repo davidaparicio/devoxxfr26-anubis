@@ -9,6 +9,7 @@
 #   logs       tail anubis decisions: "<msg>  <path>  ←  <UA>"
 #   metrics    dump anubis_* Prometheus counters
 #   reset      restart anubis between rehearsals (rotates challenge cookie)
+#   reload     apply docker-compose.yml / botPolicy.yaml edits (force-recreate)
 #   prefetch   pull + save images.tar for offline fallback (conference wifi)
 #   help       print this block
 #
@@ -76,6 +77,22 @@ case "$cmd" in
     echo "anubis restarted — challenge cookies rotated. Private-window your browser for the cleanest visual."
     ;;
 
+  reload)
+    # Force-recreate anubis so any docker-compose.yml env/volume edit takes
+    # effect, and the bind-mounted botPolicy.yaml is re-read at startup.
+    docker compose up -d --force-recreate anubis
+    echo "Waiting for anubis to become healthy..."
+    for _ in $(seq 1 30); do
+      status=$(docker compose ps --format json anubis 2>/dev/null | grep -o '"Health":"[^"]*"' | head -n1 || true)
+      case "$status" in
+        *healthy*) echo "anubis reloaded with current compose + policy."; exit 0 ;;
+      esac
+      sleep 1
+    done
+    echo "Timed out waiting for health; check 'docker compose logs anubis'." >&2
+    exit 1
+    ;;
+
   prefetch)
     docker pull ghcr.io/techarohq/anubis:latest
     docker pull nginx:alpine
@@ -115,6 +132,6 @@ case "$cmd" in
     ;;
 
   help|*)
-    sed -n '2,24p' "$0"
+    sed -n '2,25p' "$0"
     ;;
 esac

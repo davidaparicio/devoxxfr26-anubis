@@ -1,0 +1,21 @@
+bots:
+  # CLI tools pass through — sysadmin-friendly, and keeps the "bare curl is fine"
+  # half of the stage narrative working.
+  - name: cli-tools-allow
+    user_agent_regex: ^(curl|wget|httpie|HTTPie)/
+    action: ALLOW
+
+  # Anything claiming to be a browser gets a proof-of-work challenge.
+  # difficulty 6 with the "fast" algorithm gives a ~5–15s solve on a
+  # typical laptop — long enough for the audience to see the mascot.
+  - name: browser-challenge
+    user_agent_regex: Mozilla
+    action: CHALLENGE
+    challenge:
+      difficulty: 5
+      algorithm: fast
+
+  # Default fallback for anything unmatched above.
+  - name: default-allow
+    user_agent_regex: .*
+    action: ALLOW
