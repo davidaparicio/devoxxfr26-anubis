@@ -7,6 +7,7 @@
 #   stage      open tmux session with shell + scrape + logs panes (recommended)
 #   scrape     loop curl with a spoofed Mozilla UA — shows the challenge HTML
 #   logs       tail anubis decisions: "<msg>  <path>  ←  <UA>"
+#   robots     show Anubis's auto-generated /robots.txt (head + tail + UA count)
 #   metrics    dump anubis_* Prometheus counters
 #   reset      restart anubis between rehearsals (rotates challenge cookie)
 #   reload     apply docker-compose.yml / botPolicy.yaml edits (force-recreate)
@@ -19,6 +20,7 @@
 #   0:30    ./demo.sh up                 # in the shell pane
 #   1:00    open http://localhost:8080   # private window — mascot → blog
 #   2:30    [scrape + logs panes already showing the contrast]
+#   4:30    ./demo.sh robots             # "this site officially refuses N AI crawlers"
 #   5:30    ./demo.sh metrics            # optional Prometheus beat
 #   6:30    ./demo.sh down
 #
@@ -70,6 +72,17 @@ case "$cmd" in
 
   metrics)
     curl -s http://localhost:9090/metrics | grep -E '^anubis_' | head -n 20
+    ;;
+
+  robots)
+    body=$(curl -s http://localhost:8080/robots.txt)
+    ua_count=$(printf '%s\n' "$body" | grep -c '^User-agent:')
+    echo "────────── GET http://localhost:8080/robots.txt ──────────"
+    printf '%s\n' "$body" | head -n 14
+    echo "...  (${ua_count} User-agent entries total — full list snipped)  ..."
+    printf '%s\n' "$body" | tail -n 5
+    echo "──────────────────────────────────────────────────────────"
+    echo "Anubis auto-generated this from botPolicy.yaml + its built-in AI crawler list."
     ;;
 
   reset)
@@ -132,6 +145,6 @@ case "$cmd" in
     ;;
 
   help|*)
-    sed -n '2,25p' "$0"
+    sed -n '2,27p' "$0"
     ;;
 esac
